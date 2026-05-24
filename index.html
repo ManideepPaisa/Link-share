@@ -3,18 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Link Storage Website</title>
+  <title>Shared Link Storage</title>
 
   <style>
-    * {
-      box-sizing: border-box;
-      font-family: Arial, sans-serif;
-    }
-
     body {
-      margin: 0;
-      padding: 40px;
+      font-family: Arial, sans-serif;
       background: #f4f4f4;
+      padding: 40px;
     }
 
     .container {
@@ -23,12 +18,6 @@
       background: white;
       padding: 25px;
       border-radius: 10px;
-      box-shadow: 0 0 10px rgba(0,0,0,0.1);
-    }
-
-    h1 {
-      text-align: center;
-      margin-bottom: 25px;
     }
 
     .input-group {
@@ -40,23 +29,15 @@
     input {
       flex: 1;
       padding: 12px;
-      border: 1px solid #ccc;
-      border-radius: 6px;
       font-size: 16px;
     }
 
     button {
-      padding: 12px 18px;
-      border: none;
+      padding: 12px 20px;
       background: #007bff;
+      border: none;
       color: white;
-      border-radius: 6px;
       cursor: pointer;
-      font-size: 16px;
-    }
-
-    button:hover {
-      background: #0056b3;
     }
 
     ul {
@@ -68,106 +49,112 @@
       background: #fafafa;
       padding: 12px;
       margin-bottom: 10px;
-      border-radius: 6px;
+      border: 1px solid #ddd;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border: 1px solid #ddd;
     }
 
     a {
-      color: #007bff;
       text-decoration: none;
+      color: #007bff;
       word-break: break-all;
-    }
-
-    a:hover {
-      text-decoration: underline;
     }
 
     .delete-btn {
       background: red;
       padding: 8px 12px;
-      font-size: 14px;
-    }
-
-    .delete-btn:hover {
-      background: darkred;
     }
   </style>
 </head>
 <body>
 
-  <div class="container">
-    <h1>Saved Links</h1>
+<div class="container">
+  <h1>Shared Links</h1>
 
-    <div class="input-group">
-      <input type="text" id="linkInput" placeholder="Enter a website link">
-      <button onclick="addLink()">Add Link</button>
-    </div>
-
-    <ul id="linkList"></ul>
+  <div class="input-group">
+    <input type="text" id="linkInput" placeholder="Enter link">
+    <button onclick="addLink()">Add</button>
   </div>
 
-  <script>
-    // Load saved links from localStorage
-    let links = JSON.parse(localStorage.getItem("savedLinks")) || [];
+  <ul id="linkList"></ul>
+</div>
 
-    const linkList = document.getElementById("linkList");
+<script type="module">
 
-    function renderLinks() {
-      linkList.innerHTML = "";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
-      links.forEach((link, index) => {
-        const li = document.createElement("li");
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  getDocs,
+  deleteDoc,
+  doc
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-        li.innerHTML = `
-          <a href="${link}" target="_blank">${link}</a>
-          <button class="delete-btn" onclick="deleteLink(${index})">
-            Delete
-          </button>
-        `;
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
 
-        linkList.appendChild(li);
-      });
-    }
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
 
-    function addLink() {
-      const input = document.getElementById("linkInput");
-      let link = input.value.trim();
+const linkList = document.getElementById("linkList");
 
-      if (!link) {
-        alert("Please enter a link.");
-        return;
-      }
+async function loadLinks() {
+  linkList.innerHTML = "";
 
-      // Automatically add https:// if missing
-      if (
-        !link.startsWith("http://") &&
-        !link.startsWith("https://")
-      ) {
-        link = "https://" + link;
-      }
+  const querySnapshot = await getDocs(collection(db, "links"));
 
-      links.push(link);
+  querySnapshot.forEach((document) => {
+    const data = document.data();
 
-      localStorage.setItem("savedLinks", JSON.stringify(links));
+    const li = document.createElement("li");
 
-      input.value = "";
+    li.innerHTML = `
+      <a href="${data.url}" target="_blank">${data.url}</a>
+      <button class="delete-btn">Delete</button>
+    `;
 
-      renderLinks();
-    }
+    li.querySelector("button").onclick = async () => {
+      await deleteDoc(doc(db, "links", document.id));
+      loadLinks();
+    };
 
-    function deleteLink(index) {
-      links.splice(index, 1);
+    linkList.appendChild(li);
+  });
+}
 
-      localStorage.setItem("savedLinks", JSON.stringify(links));
+window.addLink = async function () {
+  let link = document.getElementById("linkInput").value.trim();
 
-      renderLinks();
-    }
+  if (!link) return;
 
-    renderLinks();
-  </script>
+  if (
+    !link.startsWith("http://") &&
+    !link.startsWith("https://")
+  ) {
+    link = "https://" + link;
+  }
+
+  await addDoc(collection(db, "links"), {
+    url: link
+  });
+
+  document.getElementById("linkInput").value = "";
+
+  loadLinks();
+};
+
+loadLinks();
+
+</script>
 
 </body>
 </html>
