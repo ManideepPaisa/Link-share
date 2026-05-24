@@ -3,84 +3,136 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Shared Link Storage</title>
+  <title>Shared Links App</title>
 
   <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #f4f4f4;
-      padding: 40px;
+    *{
+      box-sizing:border-box;
+      font-family:Arial,sans-serif;
     }
 
-    .container {
-      max-width: 700px;
-      margin: auto;
-      background: white;
-      padding: 25px;
-      border-radius: 10px;
+    body{
+      margin:0;
+      padding:40px;
+      background:#f4f4f4;
     }
 
-    .input-group {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 20px;
+    .container{
+      max-width:800px;
+      margin:auto;
+      background:#fff;
+      padding:25px;
+      border-radius:10px;
+      box-shadow:0 0 10px rgba(0,0,0,0.1);
     }
 
-    input {
-      flex: 1;
-      padding: 12px;
-      font-size: 16px;
+    h1{
+      text-align:center;
+      margin-bottom:20px;
     }
 
-    button {
-      padding: 12px 20px;
-      background: #007bff;
-      border: none;
-      color: white;
-      cursor: pointer;
+    .input-group{
+      display:flex;
+      gap:10px;
+      margin-bottom:20px;
     }
 
-    ul {
-      list-style: none;
-      padding: 0;
+    input{
+      flex:1;
+      padding:12px;
+      border:1px solid #ccc;
+      border-radius:6px;
+      font-size:16px;
     }
 
-    li {
-      background: #fafafa;
-      padding: 12px;
-      margin-bottom: 10px;
-      border: 1px solid #ddd;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+    button{
+      padding:12px 18px;
+      border:none;
+      border-radius:6px;
+      background:#007bff;
+      color:white;
+      cursor:pointer;
+      font-size:16px;
     }
 
-    a {
-      text-decoration: none;
-      color: #007bff;
-      word-break: break-all;
+    button:hover{
+      background:#0056b3;
     }
 
-    .delete-btn {
-      background: red;
-      padding: 8px 12px;
+    ul{
+      list-style:none;
+      padding:0;
+      margin:0;
+    }
+
+    li{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      background:#fafafa;
+      border:1px solid #ddd;
+      padding:12px;
+      border-radius:6px;
+      margin-bottom:10px;
+    }
+
+    a{
+      text-decoration:none;
+      color:#007bff;
+      word-break:break-all;
+      flex:1;
+    }
+
+    a:hover{
+      text-decoration:underline;
+    }
+
+    .delete-btn{
+      background:red;
+      padding:8px 12px;
+      font-size:14px;
+    }
+
+    .delete-btn:hover{
+      background:darkred;
+    }
+
+    .empty{
+      text-align:center;
+      color:#666;
     }
   </style>
 </head>
 <body>
 
 <div class="container">
+
   <h1>Shared Links</h1>
 
   <div class="input-group">
-    <input type="text" id="linkInput" placeholder="Enter link">
-    <button onclick="addLink()">Add</button>
+    <input
+      type="text"
+      id="linkInput"
+      placeholder="Enter website link"
+    />
+
+    <button onclick="addLink()">
+      Add Link
+    </button>
   </div>
 
   <ul id="linkList"></ul>
+
 </div>
 
 <script type="module">
+
+/*
+=========================================
+FIREBASE IMPORTS
+=========================================
+*/
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
@@ -88,71 +140,155 @@ import {
   getFirestore,
   collection,
   addDoc,
-  getDocs,
+  onSnapshot,
   deleteDoc,
-  doc
+  doc,
+  query,
+  orderBy,
+  serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+/*
+=========================================
+PASTE YOUR FIREBASE CONFIG HERE
+=========================================
+*/
+
 const firebaseConfig = {
+
   apiKey: "YOUR_API_KEY",
+
   authDomain: "YOUR_PROJECT.firebaseapp.com",
+
   projectId: "YOUR_PROJECT_ID",
+
   storageBucket: "YOUR_PROJECT.appspot.com",
+
   messagingSenderId: "YOUR_SENDER_ID",
+
   appId: "YOUR_APP_ID"
+
 };
 
+/*
+=========================================
+INITIALIZE FIREBASE
+=========================================
+*/
+
 const app = initializeApp(firebaseConfig);
+
 const db = getFirestore(app);
 
 const linkList = document.getElementById("linkList");
 
-async function loadLinks() {
+/*
+=========================================
+REALTIME DISPLAY
+=========================================
+*/
+
+const q = query(
+  collection(db, "links"),
+  orderBy("created", "desc")
+);
+
+onSnapshot(q, (snapshot) => {
+
   linkList.innerHTML = "";
 
-  const querySnapshot = await getDocs(collection(db, "links"));
+  if (snapshot.empty) {
 
-  querySnapshot.forEach((document) => {
-    const data = document.data();
+    linkList.innerHTML = `
+      <p class="empty">
+        No links added yet
+      </p>
+    `;
+
+    return;
+
+  }
+
+  snapshot.forEach((item) => {
+
+    const data = item.data();
 
     const li = document.createElement("li");
 
     li.innerHTML = `
-      <a href="${data.url}" target="_blank">${data.url}</a>
-      <button class="delete-btn">Delete</button>
+      <a href="${data.url}" target="_blank">
+        ${data.url}
+      </a>
+
+      <button class="delete-btn">
+        Delete
+      </button>
     `;
 
     li.querySelector("button").onclick = async () => {
-      await deleteDoc(doc(db, "links", document.id));
-      loadLinks();
+
+      await deleteDoc(
+        doc(db, "links", item.id)
+      );
+
     };
 
     linkList.appendChild(li);
+
   });
-}
+
+});
+
+/*
+=========================================
+ADD LINK
+=========================================
+*/
 
 window.addLink = async function () {
-  let link = document.getElementById("linkInput").value.trim();
 
-  if (!link) return;
+  const input = document.getElementById("linkInput");
+
+  let link = input.value.trim();
+
+  if (!link) {
+
+    alert("Enter a link");
+
+    return;
+
+  }
 
   if (
     !link.startsWith("http://") &&
     !link.startsWith("https://")
   ) {
+
     link = "https://" + link;
+
   }
 
-  await addDoc(collection(db, "links"), {
-    url: link
-  });
+  try {
 
-  document.getElementById("linkInput").value = "";
+    await addDoc(
+      collection(db, "links"),
+      {
+        url: link,
+        created: serverTimestamp()
+      }
+    );
 
-  loadLinks();
+    input.value = "";
+
+  } catch (err) {
+
+    console.error(err);
+
+    alert("Error saving link");
+
+  }
+
 };
-
-loadLinks();
 
 </script>
 
