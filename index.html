@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Link Storage Website</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 40px;
+      background: #f4f4f4;
+    }
+
+    .container {
+      max-width: 700px;
+      margin: auto;
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    input {
+      flex: 1;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 16px;
+    }
+
+    button {
+      padding: 12px 18px;
+      border: none;
+      background: #007bff;
+      color: white;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    li {
+      background: #fafafa;
+      padding: 12px;
+      margin-bottom: 10px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid #ddd;
+    }
+
+    a {
+      color: #007bff;
+      text-decoration: none;
+      word-break: break-all;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .delete-btn {
+      background: red;
+      padding: 8px 12px;
+      font-size: 14px;
+    }
+
+    .delete-btn:hover {
+      background: darkred;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Saved Links</h1>
+
+    <div class="input-group">
+      <input type="text" id="linkInput" placeholder="Enter a website link">
+      <button onclick="addLink()">Add Link</button>
+    </div>
+
+    <ul id="linkList"></ul>
+  </div>
+
+  <script>
+    // Load saved links from localStorage
+    let links = JSON.parse(localStorage.getItem("savedLinks")) || [];
+
+    const linkList = document.getElementById("linkList");
+
+    function renderLinks() {
+      linkList.innerHTML = "";
+
+      links.forEach((link, index) => {
+        const li = document.createElement("li");
+
+        li.innerHTML = `
+          <a href="${link}" target="_blank">${link}</a>
+          <button class="delete-btn" onclick="deleteLink(${index})">
+            Delete
+          </button>
+        `;
+
+        linkList.appendChild(li);
+      });
+    }
+
+    function addLink() {
+      const input = document.getElementById("linkInput");
+      let link = input.value.trim();
+
+      if (!link) {
+        alert("Please enter a link.");
+        return;
+      }
+
+      // Automatically add https:// if missing
+      if (
+        !link.startsWith("http://") &&
+        !link.startsWith("https://")
+      ) {
+        link = "https://" + link;
+      }
+
+      links.push(link);
+
+      localStorage.setItem("savedLinks", JSON.stringify(links));
+
+      input.value = "";
+
+      renderLinks();
+    }
+
+    function deleteLink(index) {
+      links.splice(index, 1);
+
+      localStorage.setItem("savedLinks", JSON.stringify(links));
+
+      renderLinks();
+    }
+
+    renderLinks();
+  </script>
+
+</body>
+</html>
